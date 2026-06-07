@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EV Charging Station Optimizer</title>
+  <link rel="icon" href="{{ url_for('static', filename='img/favicon.svg') }}" type="image/svg+xml" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+<div id="app">
+
+  <!-- ── HEADER ─────────────────────────────────────────── -->
+  <header class="hdr">
+    <div class="hdr-logo">⚡</div>
+    <div class="hdr-info">
+      <h1>Optimasi Lokasi Charging Station EV</h1>
+      <span class="hdr-sub">Hill Climbing · Simulated Annealing · Genetic Algorithm</span>
+    </div>
+    <div class="hdr-badges">
+      <span class="badge badge-green">Kecerdasan Buatan</span>
+      <span class="badge badge-blue">Flask + Python</span>
+    </div>
+  </header>
+
+  <!-- ── LAYOUT ─────────────────────────────────────────── -->
+  <div class="layout">
+
+    <!-- ── SIDEBAR ──────────────────────────────────────── -->
+    <aside class="sidebar">
+
+      <!-- ALGO TABS -->
+      <div class="panel">
+        <div class="panel-title">Algoritma</div>
+        <div class="algo-tabs">
+          <button class="algo-tab active" id="tab-hc" onclick="UI.setAlgo('hc')">
+            <span>⛰️</span>Hill Climbing
+          </button>
+          <button class="algo-tab" id="tab-sa" onclick="UI.setAlgo('sa')">
+            <span>🌡️</span>Sim. Annealing
+          </button>
+          <button class="algo-tab" id="tab-ga" onclick="UI.setAlgo('ga')">
+            <span>🧬</span>Genetika
+          </button>
+        </div>
+      </div>
+
+      <!-- HC PARAMS -->
+      <div class="panel param-panel" id="params-hc">
+        <div class="panel-title">Parameter Hill Climbing</div>
+        <div class="field">
+          <label>Varian</label>
+          <select id="hc-variant" class="sel">
+            <option value="simple">Simple HC</option>
+            <option value="steepest">Steepest Ascent</option>
+            <option value="stochastic">Stochastic HC</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Jumlah Stasiun <span id="hc-stations-v" class="pv">5</span></label>
+          <input type="range" id="hc-stations" min="2" max="12" value="5"
+                 oninput="document.getElementById('hc-stations-v').textContent=this.value">
+        </div>
+        <div class="field">
+          <label>Max Iterasi <span id="hc-iter-v" class="pv">300</span></label>
+          <input type="range" id="hc-iter" min="50" max="1000" value="300" step="50"
+                 oninput="document.getElementById('hc-iter-v').textContent=this.value">
+        </div>
+        <div class="field">
+          <label>Random Restart <span id="hc-restart-v" class="pv">3</span></label>
+          <input type="range" id="hc-restart" min="1" max="10" value="3"
+                 oninput="document.getElementById('hc-restart-v').textContent=this.value">
+        </div>
+      </div>
+
+      <!-- SA PARAMS -->
+      <div class="panel param-panel" id="params-sa" style="display:none">
+        <div class="panel-title">Parameter Simulated Annealing</div>
+        <div class="field">
+          <label>Jumlah Stasiun <span id="sa-stations-v" class="pv">5</span></label>
+          <input type="range" id="sa-stations" min="2" max="12" value="5"
+                 oninput="document.getElementById('sa-stations-v').textContent=this.value">
+        </div>
+        <div class="field">
+          <label>Suhu Awal T₀ <span id="sa-t0-v" class="pv">1000</span></label>
+          <input type="range" id="sa-t0" min="100" max="5000" value="1000" step="100"
+                 oninput="document.getElementById('sa-t0-v').textContent=this.value">
+        </div>
+        <div class="field">
+          <label>Cooling Rate α <span id="sa-cool-v" class="pv">0.95</span></label>
+          <input type="range" id="sa-cool" min="80" max="99" value="95"
+                 oninput="document.getElementById('sa-cool-v').textContent=(this.value/100).toFixed(2)">
+        </div>
+        <div class="field">
+          <label>Suhu Minimum <span id="sa-tmin-v" class="pv">5</span></label>
+          <input type="range" id="sa-tmin" min="1" max="50" value="5"
+                 oninput="document.getElementById('sa-tmin-v').textContent=this.value">
+        </div>
+      </div>
+
+      <!-- GA PARAMS -->
+      <div class="panel param-panel" id="params-ga" style="display:none">
+        <div class="panel-title">Parameter Genetic Algorithm</div>
+        <div class="field">
+          <label>Jumlah Stasiun <span id="ga-stations-v" class="pv">5</span></label>
+          <input type="range" id="ga-stations" min="2" max="12" value="5"
+                 oninput="document.getElementById('ga-stations-v').textContent=this.value">
+        </div>
+        <div class="field">
+          <label>Ukuran Populasi <span id="ga-pop-v" class="pv">30</span></label>
+          <input type="range" id="ga-pop" min="10" max="100" value="30" step="5"
+                 oninput="document.getElementById('ga-pop-v').textContent=this.value">
+        </div>
+        <div class="field">
+          <label>Prob. Crossover <span id="ga-cross-v" class="pv">0.80</span></label>
+          <input type="range" id="ga-cross" min="50" max="99" value="80"
+                 oninput="document.getElementById('ga-cross-v').textContent=(this.value/100).toFixed(2)">
+        </div>
+        <div class="field">
+          <label>Prob. Mutasi <span id="ga-mut-v" class="pv">0.10</span></label>
+          <input type="range" id="ga-mut" min="1" max="40" value="10"
+                 oninput="document.getElementById('ga-mut-v').textContent=(this.value/100).toFixed(2)">
+        </div>
+        <div class="field">
+          <label>Jumlah Generasi <span id="ga-gen-v" class="pv">80</span></label>
+          <input type="range" id="ga-gen" min="10" max="300" value="80" step="10"
+                 oninput="document.getElementById('ga-gen-v').textContent=this.value">
+        </div>
+      </div>
+
+      <!-- ACTIONS -->
+      <div class="panel">
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btn-run" onclick="App.run()">▶ Jalankan</button>
+          <button class="btn btn-secondary" onclick="App.newCity()">↺ Kota Baru</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
+          <button class="btn btn-accent" onclick="App.runAll()">⚡ Bandingkan Semua</button>
+        </div>
+        <!-- Loading bar -->
+        <div id="loading-bar" class="loading-bar" style="display:none">
+          <div class="loading-fill" id="loading-fill"></div>
+        </div>
+      </div>
+
+      <!-- STATS -->
+      <div class="panel">
+        <div class="panel-title">Hasil Terkini</div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-lbl">Iterasi</div>
+            <div class="stat-val blue" id="s-iter">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-lbl">Best Fitness</div>
+            <div class="stat-val green" id="s-fit">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-lbl">Coverage</div>
+            <div class="stat-val amber" id="s-cov">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-lbl">Waktu (ms)</div>
+            <div class="stat-val" id="s-time">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOG -->
+      <div class="panel log-panel">
+        <div class="panel-title">Log</div>
+        <div class="log-box" id="log-box"></div>
+      </div>
+
+    </aside>
+
+    <!-- ── CONTENT ───────────────────────────────────────── -->
+    <main class="content">
+
+      <!-- VIEW TABS -->
+      <nav class="view-tabs">
+        <button class="vt active" id="vt-map"  onclick="UI.switchView('map')">🗺️ Peta Kota</button>
+        <button class="vt" id="vt-conv" onclick="UI.switchView('conv')">📈 Konvergensi</button>
+        <button class="vt" id="vt-temp" onclick="UI.switchView('temp')">🌡️ Suhu/Generasi</button>
+        <button class="vt" id="vt-cmp"  onclick="UI.switchView('cmp')">📊 Perbandingan</button>
+        <button class="vt" id="vt-info" onclick="UI.switchView('info')">📖 Tentang</button>
+      </nav>
+
+      <!-- MAP VIEW -->
+      <div class="view active" id="view-map">
+        <div class="map-bar">
+          <div class="legend">
+            <span class="li"><span class="ld green"></span>Charging Station</span>
+            <span class="li"><span class="ld blue" style="border-radius:50%"></span>Permukiman</span>
+            <span class="li"><span class="ld amber" style="clip-path:polygon(50% 0%,100% 100%,0% 100%)"></span>Perkantoran</span>
+            <span class="li"><span class="ld pink"></span>Mall</span>
+            <span class="li"><span class="ld-ring"></span>Coverage</span>
+          </div>
+          <span class="algo-pill" id="algo-pill">Hill Climbing</span>
+        </div>
+        <div class="cw" id="map-wrap"><canvas id="map-canvas"></canvas></div>
+      </div>
+
+      <!-- CONV VIEW -->
+      <div class="view" id="view-conv">
+        <div class="cw"><canvas id="conv-canvas"></canvas></div>
+      </div>
+
+      <!-- TEMP VIEW -->
+      <div class="view" id="view-temp">
+        <div class="cw"><canvas id="temp-canvas"></canvas></div>
+      </div>
+
+      <!-- CMP VIEW -->
+      <div class="view" id="view-cmp">
+        <div class="cmp-wrap">
+          <h2>📊 Perbandingan Performa Algoritma</h2>
+          <p class="cmp-hint">Klik <strong>⚡ Bandingkan Semua</strong> untuk menjalankan ketiga algoritma sekaligus.</p>
+          <table class="cmp-tbl" id="cmp-tbl">
+            <thead><tr>
+              <th>Algoritma</th><th>Best Fitness</th><th>Coverage</th>
+              <th>Iterasi</th><th>Waktu (ms)</th>
+            </tr></thead>
+            <tbody id="cmp-body">
+              <tr><td colspan="5" class="cmp-empty">Belum ada data</td></tr>
+            </tbody>
+          </table>
+          <div class="cw" id="bar-wrap" style="height:200px;display:none;margin-top:20px">
+            <canvas id="bar-canvas"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- INFO VIEW -->
+      <div class="view" id="view-info">
+        <div class="info-wrap">
+          <h2>⚡ EV Charging Station Optimizer</h2>
+          <p>Simulasi optimasi penempatan stasiun pengisian kendaraan listrik menggunakan tiga algoritma pencarian lokal. Backend ditenagai <strong>Python + Flask</strong>, frontend menggunakan <strong>HTML5 Canvas</strong> murni tanpa library eksternal.</p>
+
+          <h3>🏙️ Model Kota</h3>
+          <ul>
+            <li>🔵 <strong>60 titik Permukiman</strong> — bobot 1.0</li>
+            <li>🟡 <strong>25 titik Perkantoran</strong> — bobot 1.5</li>
+            <li>🔴 <strong>15 titik Mall/Komersil</strong> — bobot 2.0</li>
+          </ul>
+          <p>Titik-titik tersebar dalam 10 klaster realistis. Fitness = coverage berbobot − penalti overlap stasiun.</p>
+
+          <h3>⛰️ Hill Climbing</h3>
+          <p>Tiga varian: <strong>Simple</strong> (tetangga pertama lebih baik), <strong>Steepest Ascent</strong> (tetangga terbaik), <strong>Stochastic</strong> (pilih acak dari yang lebih baik). <em>Random Restart</em> untuk lolos dari local optima.</p>
+
+          <h3>🌡️ Simulated Annealing</h3>
+          <p>Menerima solusi lebih buruk dengan probabilitas Boltzmann: <code>P = exp(ΔE / T)</code>. Suhu diturunkan secara geometric: <code>T ← T × α</code>.</p>
+
+          <h3>🧬 Genetic Algorithm</h3>
+          <p>Tournament selection → Single-point crossover → Gaussian mutation → Elitisme (top-2 dipertahankan).</p>
+
+          <h3>🛠️ Stack Teknologi</h3>
+          <ul>
+            <li><strong>Backend:</strong> Python 3, Flask, algoritma murni (tanpa NumPy/SciPy)</li>
+            <li><strong>Frontend:</strong> Vanilla JS ES6+, HTML5 Canvas API, CSS3</li>
+            <li><strong>Deploy:</strong> Railway / Render (backend) atau Vercel + API proxy</li>
+          </ul>
+
+          <h3>🚀 Endpoint API</h3>
+          <table class="api-tbl">
+            <tr><th>Method</th><th>Endpoint</th><th>Deskripsi</th></tr>
+            <tr><td>GET</td> <td>/</td>           <td>Halaman utama</td></tr>
+            <tr><td>POST</td><td>/api/city</td>   <td>Generate kota baru</td></tr>
+            <tr><td>POST</td><td>/api/run/hc</td> <td>Jalankan Hill Climbing</td></tr>
+            <tr><td>POST</td><td>/api/run/sa</td> <td>Jalankan Simulated Annealing</td></tr>
+            <tr><td>POST</td><td>/api/run/ga</td> <td>Jalankan Genetic Algorithm</td></tr>
+            <tr><td>POST</td><td>/api/run/all</td><td>Bandingkan semua</td></tr>
+          </table>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/renderer.js') }}"></script>
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
